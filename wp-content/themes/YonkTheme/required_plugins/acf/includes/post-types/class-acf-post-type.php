@@ -3,7 +3,7 @@
  * @package ACF
  * @author  WP Engine
  *
- * © 2025 Advanced Custom Fields (ACF®). All rights reserved.
+ * © 2026 Advanced Custom Fields (ACF®). All rights reserved.
  * "ACF" is a trademark of WP Engine.
  * Licensed under the GNU General Public License v2 or later.
  * https://www.gnu.org/licenses/gpl-2.0.html
@@ -187,6 +187,8 @@ if ( ! class_exists( 'ACF_Post_Type' ) ) {
 				'advanced_configuration'   => false,
 				'import_source'            => '',
 				'import_date'              => '',
+				'enable_acf_abilities'     => true,
+				'ai_description'           => '',
 				// Settings passed to register_post_type().
 				'labels'                   => array(
 					'name'                     => '',
@@ -531,6 +533,19 @@ if ( ! class_exists( 'ACF_Post_Type' ) ) {
 			$supports = is_array( $post['supports'] ) ? $post['supports'] : array();
 			$supports = array_unique( array_filter( array_map( 'strval', $supports ) ) );
 
+			// Notes is a sub-feature of the editor support in WP 6.9+.
+			// When both editor and notes are enabled, convert to the proper format.
+			$has_notes  = in_array( 'notes', $supports, true );
+			$has_editor = in_array( 'editor', $supports, true );
+
+			if ( $has_notes && $has_editor ) {
+				// Remove both 'notes' and 'editor' so we can add 'editor' back as an associative array.
+				$supports = array_values( array_diff( $supports, array( 'notes', 'editor' ) ) );
+
+				// Add 'editor' with notes sub-feature enabled (WP 6.9+ format).
+				$supports['editor'] = array( 'notes' => true );
+			}
+
 			if ( empty( $supports ) ) {
 				$args['supports'] = false;
 			} else {
@@ -714,7 +729,8 @@ if ( ! class_exists( 'ACF_Post_Type' ) ) {
 
 			$code = $this->format_code_for_export( $code );
 
-			$return .= "register_post_type( '{$post_type_key}', {$code} );\r\n";
+			$post_type_key = var_export( (string) $post_type_key, true ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions -- Used for PHP export.
+			$return       .= "register_post_type( {$post_type_key}, {$code} );\r\n";
 
 			return esc_textarea( $return );
 		}

@@ -25,9 +25,9 @@ get_header(); ?>
                     endif;
 
                     the_post_navigation(array(
-                        'prev_text'			 => __('prev post: %title', 'blank'),
-                        'next_text'			 => __('next post: %title', 'blank'),
-                        'screen_reader_text' => __('Continue Reading', 'blank'),
+                        'prev_text'			 => __('prev post: %title', 'yonktheme'),
+                        'next_text'			 => __('next post: %title', 'yonktheme'),
+                        'screen_reader_text' => __('Continue Reading', 'yonktheme'),
                     ));
                     comments_template('', true);
                 endwhile;

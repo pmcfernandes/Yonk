@@ -3,7 +3,7 @@
  * @package ACF
  * @author  WP Engine
  *
- * © 2025 Advanced Custom Fields (ACF®). All rights reserved.
+ * © 2026 Advanced Custom Fields (ACF®). All rights reserved.
  * "ACF" is a trademark of WP Engine.
  * Licensed under the GNU General Public License v2 or later.
  * https://www.gnu.org/licenses/gpl-2.0.html
@@ -93,10 +93,32 @@ if ( ! class_exists( 'ACF_Ajax_Query' ) ) :
 
 			// Update query properties.
 			if ( isset( $request['page'] ) ) {
-				$this->page = intval( $request['page'] );
+				$this->page = max( 1, intval( $request['page'] ) );
 			}
 			if ( isset( $request['per_page'] ) ) {
-				$this->per_page = intval( $request['per_page'] );
+				// Check the raw value first, as intval() would turn "100junk" into 100 and an array into 1.
+				$per_page = is_numeric( $request['per_page'] ) ? intval( $request['per_page'] ) : 0;
+
+				// Ignore invalid values (non-numeric, 0 or negative) and keep the default.
+				if ( $per_page >= 1 ) {
+					/**
+					 * Filters the maximum number of results per page that a request may ask for.
+					 *
+					 * Only the `per_page` value supplied in the request is limited. Values set
+					 * server-side, for example via the `acf/ajax/query_users/args` filter, are not.
+					 *
+					 * The returned value is raised to at least 1, so 0 or -1 can't be used to remove
+					 * the limit. To allow larger result sets, use the `acf/ajax/query_users/args` filter.
+					 *
+					 * @since 6.8.13
+					 *
+					 * @param integer        $max   The maximum number of results per page. Default 100. Minimum 1.
+					 * @param ACF_Ajax_Query $query The query object.
+					 */
+					$max = max( 1, (int) apply_filters( 'acf/ajax/query/per_page_max', 100, $this ) );
+
+					$this->per_page = min( $per_page, $max );
+				}
 			}
 			if ( isset( $request['search'] ) && acf_not_empty( $request['search'] ) ) {
 				$this->search    = sanitize_text_field( $request['search'] );
@@ -114,23 +136,18 @@ if ( ! class_exists( 'ACF_Ajax_Query' ) ) :
 		}
 
 		/**
-		 * get_args
-		 *
 		 * Returns an array of args for this query.
 		 *
-		 * @date    31/7/18
-		 * @since   5.7.2
+		 * @since 5.7.2
 		 *
-		 * @param   array $request The request args.
-		 * @return  array
+		 * @param array $request The request args.
+		 * @return array
 		 */
-		function get_args( $request ) {
-
-			// Allow for custom "query" arg.
-			if ( isset( $request['query'] ) ) {
-				return (array) $request['query'];
-			}
-
+		public function get_args( $request ) {
+			/**
+			 * We return an empty array here as subclasses should implement
+			 * their own allow list of parameters for security.
+			 */
 			return array();
 		}
 

@@ -3,7 +3,7 @@
  * @package ACF
  * @author  WP Engine
  *
- * © 2025 Advanced Custom Fields (ACF®). All rights reserved.
+ * © 2026 Advanced Custom Fields (ACF®). All rights reserved.
  * "ACF" is a trademark of WP Engine.
  * Licensed under the GNU General Public License v2 or later.
  * https://www.gnu.org/licenses/gpl-2.0.html
@@ -321,6 +321,8 @@ if ( ! class_exists( 'ACF_Admin_Post_Type' ) ) :
 					$_POST['acf_post_type']['register_meta_box_cb'] = $existing_post['register_meta_box_cb'];
 				}
 			}
+
+			$_POST['acf_post_type'] = acf_preserve_unsubmitted_abilities_settings( $_POST['acf_post_type'], $post ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Unslashed when saved.
 
 			// Save the post type.
 			acf_update_internal_post_type( $_POST['acf_post_type'], $this->post_type ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Validated in verify_save_post

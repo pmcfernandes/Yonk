@@ -13,7 +13,7 @@
     function Yonk_tinymce_justify_button( $buttons_array ) {
 
         foreach ($buttons_array as $key => $button) {
-            if ('blockquote' === $key) {
+            if ('blockquote' === $button) {
                 unset($buttons_array[$key]);
             }
         }

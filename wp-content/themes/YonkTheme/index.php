@@ -38,7 +38,7 @@ if (!defined('ABSPATH')) {
     </div>
     <div class="col-xs-12 col-sm-4 col-md-4 col-lg-3 sidebar">
         <section id="sidebar">
-            <?php get_sidebar('template-parts/sidebar-home'); ?>
+            <?php get_sidebar(); ?>
         </section>
     </div>
 </div>

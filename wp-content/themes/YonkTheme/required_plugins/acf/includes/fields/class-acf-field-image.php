@@ -3,7 +3,7 @@
  * @package ACF
  * @author  WP Engine
  *
- * © 2025 Advanced Custom Fields (ACF®). All rights reserved.
+ * © 2026 Advanced Custom Fields (ACF®). All rights reserved.
  * "ACF" is a trademark of WP Engine.
  * Licensed under the GNU General Public License v2 or later.
  * https://www.gnu.org/licenses/gpl-2.0.html
@@ -48,6 +48,7 @@ if ( ! class_exists( 'acf_field_image' ) ) :
 
 			// filters
 			add_filter( 'get_media_item_args', array( $this, 'get_media_item_args' ) );
+			add_filter( 'acf/validate_attachment/type=image', 'acf_validate_is_image_attachment', 10, 5 );
 		}
 
 
@@ -109,10 +110,19 @@ if ( ! class_exists( 'acf_field_image' ) ) :
 			// Detect value.
 			if ( $field['value'] && is_numeric( $field['value'] ) ) {
 				$image = wp_get_attachment_image_src( $field['value'], $field['preview_size'] );
+				$alt   = get_post_meta( $field['value'], '_wp_attachment_image_alt', true );
+
+				// Non-image attachments are allowed when acf/is_image_field returns false. Preview them
+				// with their mime type icon so the value is kept in the input and isn't lost on save.
+				if ( ! $image && ! acf_is_image_field( $field ) && 'attachment' === get_post_type( $field['value'] ) ) {
+					$image = wp_get_attachment_image_src( $field['value'], $field['preview_size'], true );
+					$alt   = $alt ? $alt : get_post_field( 'post_title', $field['value'] );
+				}
+
 				if ( $image ) {
 					$value               = $field['value'];
 					$img_attrs['src']    = $image[0];
-					$img_attrs['alt']    = get_post_meta( $field['value'], '_wp_attachment_image_alt', true );
+					$img_attrs['alt']    = $alt;
 					$div_attrs['class'] .= ' has-value';
 				}
 			}
@@ -151,13 +161,27 @@ if ( ! class_exists( 'acf_field_image' ) ) :
 			<?php endif; ?>
 			<label class="acf-basic-uploader">
 				<?php
-				acf_file_input(
-					array(
-						'name' => $field['name'],
-						'id'   => $field['id'],
-						'key'  => $field['key'],
-					)
+				$args = array(
+					'name' => $field['name'],
+					'id'   => $field['id'],
+					'key'  => $field['key'],
 				);
+
+				if ( ! empty( $field['mime_types'] ) ) {
+					$extensions        = str_replace( array( ' ', '.' ), '', $field['mime_types'] );
+					$extensions        = array_filter( explode( ',', $extensions ) );
+					$accept_extensions = array();
+
+					foreach ( $extensions as $extension ) {
+						$accept_extensions[] = '.' . $extension;
+					}
+
+					$args['accept'] = implode( ',', $accept_extensions );
+				} else {
+					$args['accept'] = 'image/*';
+				}
+
+				acf_file_input( $args );
 				?>
 			</label>
 		<?php else : ?>
@@ -430,6 +454,25 @@ if ( ! class_exists( 'acf_field_image' ) ) :
 		 * @return boolean The validity status.
 		 */
 		public function validate_value( $valid, $value, $field, $input ) {
+			if ( $valid !== true ) {
+				return $valid;
+			}
+
+			if ( empty( $value ) ) {
+				return $valid;
+			}
+
+			if ( is_numeric( $value ) ) {
+				if ( acf_is_image_field( $field ) ) {
+					if ( ! acf_is_valid_image_attachment_id( $value ) ) {
+						return __( 'File must be a valid image.', 'acf' );
+					}
+				} elseif ( 'attachment' !== get_post_type( (int) $value ) ) {
+					/* translators: %s: field label */
+					return sprintf( __( '%s requires a valid attachment ID.', 'acf' ), $field['label'] );
+				}
+			}
+
 			return acf_get_field_type( 'file' )->validate_value( $valid, $value, $field, $input );
 		}
 
@@ -465,6 +508,85 @@ if ( ! class_exists( 'acf_field_image' ) ) :
 		 */
 		public function format_value_for_rest( $value, $post_id, array $field ) {
 			return acf_format_numerics( $value );
+		}
+
+		/**
+		 * Formats the field value for JSON-LD output.
+		 *
+		 * @since 6.8.0
+		 *
+		 * @param mixed          $value   The value of the field.
+		 * @param integer|string $post_id The ID of the post.
+		 * @param array          $field   The field array.
+		 * @return mixed
+		 */
+		public function format_value_for_jsonld( $value, $post_id, $field ) {
+			if ( empty( $value ) ) {
+				return null;
+			}
+
+			// Get output format with fallback.
+			$output_format = $field['schema_output_format'] ?? '';
+			if ( empty( $output_format ) ) {
+				$property      = $field['schema_property'] ?? '';
+				$output_format = \ACF\AI\GEO\Schema::get_default_output_format( $this->name, $property );
+			}
+
+			// Get the attachment ID.
+			$attachment_id = is_array( $value ) ? ( $value['ID'] ?? 0 ) : (int) $value;
+			if ( ! $attachment_id ) {
+				return null;
+			}
+
+			$url = wp_get_attachment_url( $attachment_id );
+			if ( ! $url ) {
+				return null;
+			}
+
+			// URL format - just return the URL string.
+			if ( 'URL' === $output_format ) {
+				return $url;
+			}
+
+			// ImageObject format - return structured object.
+			$image_object = array(
+				'@type' => 'ImageObject',
+				'url'   => $url,
+			);
+
+			// Add dimensions if available.
+			$metadata = wp_get_attachment_metadata( $attachment_id );
+			if ( ! empty( $metadata['width'] ) ) {
+				$image_object['width'] = (int) $metadata['width'];
+			}
+			if ( ! empty( $metadata['height'] ) ) {
+				$image_object['height'] = (int) $metadata['height'];
+			}
+
+			// Add caption/alt text if available.
+			$alt = get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
+			if ( $alt ) {
+				$image_object['caption'] = $alt;
+			}
+
+			// Add name from attachment title.
+			$attachment = get_post( $attachment_id );
+			if ( $attachment && $attachment->post_title ) {
+				$image_object['name'] = $attachment->post_title;
+			}
+
+			return $image_object;
+		}
+
+		/**
+		 * Returns an array of JSON-LD Property output types that are supported by this field type.
+		 *
+		 * @since 6.8
+		 *
+		 * @return string[]
+		 */
+		public function get_jsonld_output_types(): array {
+			return array( 'ImageObject', 'URL' );
 		}
 	}
 

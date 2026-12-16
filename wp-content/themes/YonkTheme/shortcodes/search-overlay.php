@@ -12,12 +12,12 @@ function search_overlay_func($atts)
 
     <div class="search-icon-container">
         <a class="search-icon" data-bs-toggle="offcanvas" href="#searhOffcanvas" role="button" aria-controls="searhOffcanvas">
-            <i class="fa fa-search"></i>
+            <i class="fa-solid fa-magnifying-glass"></i>
         </a>
 
         <div class="search-overlay offcanvas offcanvas-start" tabindex="-1" id="searhOffcanvas" aria-labelledby="searhOffcanvasLabel">
             <div class="offcanvas-header">
-                <h5 class="offcanvas-title" id="searhOffcanvasLabel"><?php echo esc_attr_x('Search', 'submit button', 'blank'); ?></h5>
+                <h5 class="offcanvas-title" id="searhOffcanvasLabel"><?php echo esc_html_x('Search', 'submit button', 'yonktheme'); ?></h5>
                 <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
             </div>
             <div class="search-overlay-content offcanvas-body">

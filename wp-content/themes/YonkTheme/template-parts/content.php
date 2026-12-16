@@ -12,11 +12,11 @@
                 <h1 itemprop="name"><?php the_title(); ?></h1>
             </header>
             <div class="meta">
-                <p class="date" itemprop="datePublished"><?php esc_html_e(get_the_date()); ?></p>
+                <p class="date" itemprop="datePublished"><?php echo esc_html(get_the_date()); ?></p>
                 <div class="category_name" itemprop="genre"><?php the_category(', '); ?></div>
             </div>
         </div>
     </div>
     <?php get_template_part('post-formats/format', get_post_format()); ?>
 </article>
-<?php echo get_template_part('author'); ?>
+<?php get_template_part('template-parts/author-box'); ?>

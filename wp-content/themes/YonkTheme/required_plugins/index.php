@@ -7,8 +7,7 @@
     require_once 'vendor/autoload.php';
     require_once 'class-tgm-plugin-activation.php';
     require_once 'acf.php';
-    require_once 'option-tree.php';
-    require_once 'theme-options.php';
+    require_once 'libs/options.php';
     require_once 'libs/navmenu.php';
     require_once 'libs/pagenavi.php';
     require_once 'libs/optimizations.php';
@@ -31,31 +30,27 @@
         */
         $plugins = array(
 
-            // This is an example of how to include a plugin bundled with a theme.
+            // Repository plugins: installed from wordpress.org so they receive
+            // automatic security updates (no pinned zip URLs).
             array(
                 'name'               => 'Elementor',
                 'slug'               => 'elementor',
-                'source'             => 'https://downloads.wordpress.org/plugin/elementor.3.25.10.zip',
                 'required'           => true,
                 'version'            => '3.25.10',
                 'force_activation'   => false,
                 'force_deactivation' => false,
-                'external_url'       => 'https://pt.wordpress.org/plugins/elementor/',
-                'is_callable'        => '',
             ),
 
             array(
                 'name'               => 'Classic Editor',
                 'slug'               => 'classic-editor',
-                'source'             => 'https://downloads.wordpress.org/plugin/classic-editor.1.6.2.zip',
                 'required'           => true,
                 'version'            => '1.6.2',
                 'force_activation'   => false,
                 'force_deactivation' => false,
-                'external_url'       => 'https://pt.wordpress.org/plugins/classic-editor/',
-                'is_callable'        => '',
             ),
 
+            // Bundled plugin (not available on the .org repository).
             array(
                 'name'               => 'SMTP Configuration',
                 'slug'               => 'smtp-configuration',

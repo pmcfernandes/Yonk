@@ -92,21 +92,86 @@
 				}
 				$item_output = $args->before;
 				/*
-				* Glyphicons
-				* ===========
-				* Since the the menu item is NOT a Divider or Header we check the see
-				* if there is a value in the attr_title property. If the attr_title
-				* property is NOT null we apply it as the class name for the glyphicon.
+				* Menu item icons (Font Awesome)
+				* =============================
+				* The Title Attribute field holds the icon classes, e.g.
+				* "fa-house", "fas fa-house fa-fw" or a legacy value like
+				* "glyphicon-home"/"fa fa-home". Legacy Glyphicons and Font
+				* Awesome 4 values are normalized to Font Awesome 6 classes.
 				*/
-				if (!empty($item->attr_title))
-					$item_output .= '<a' . $attributes . '><span class="glyphicon ' . esc_attr($item->attr_title) . '"></span>&nbsp;';
+				$icon_classes = !empty($item->attr_title) ? self::icon_classes($item->attr_title) : '';
+				if ($icon_classes !== '')
+					$item_output .= '<a' . $attributes . '><span class="' . esc_attr($icon_classes) . '" aria-hidden="true"></span>&nbsp;';
 				else
 					$item_output .= '<a' . $attributes . ' data-toggle="tooltip" data-placement="bottom">';
-				$item_output .= $args->link_before . apply_filters('the_title', $item->title, $item->ID) . $args->link_after;
+				$item_output .= $args->link_before . esc_html(apply_filters('the_title', $item->title, $item->ID)) . $args->link_after;
 				$item_output .= '</a>';
 				$item_output .= $args->after;
 				$output .= apply_filters('walker_nav_menu_start_el', $item_output, $item, $depth, $args);
 			}
+		}
+
+		/**
+		 * Normalize legacy menu icon values into Font Awesome 6 classes.
+		 *
+		 * The menu item "Title Attribute" carries the icon classes. Accepts
+		 * current FA values ("fa-house", "fas fa-house fa-fw") and legacy ones
+		 * ("home", "glyphicon-home", "fa fa-home"), mapping them to FA 6.
+		 *
+		 * @param string $value Raw title attribute value.
+		 * @return string Space separated FA classes, empty when there is no icon.
+		 */
+		public static function icon_classes($value) {
+			$tokens = preg_split('/\s+/', trim((string) $value), -1, PREG_SPLIT_NO_EMPTY);
+			$bases  = array('fa', 'fas', 'far', 'fab', 'fal', 'fad', 'fa-solid', 'fa-regular', 'fa-brands', 'fa-light', 'fa-thin', 'fa-duotone');
+
+			$classes = array();
+			$has_base = false;
+			$has_fa   = false;
+
+			foreach ($tokens as $token) {
+				$token = strtolower($token);
+
+				// Legacy Glyphicons: drop the style class, map "glyphicon-home" to "fa-home".
+				if ($token === 'glyphicon') {
+					continue;
+				}
+				if (strpos($token, 'glyphicon-') === 0) {
+					$token = 'fa-' . substr($token, strlen('glyphicon-'));
+				}
+
+				// Bare icon names ("home") become FA classes ("fa-home").
+				// Anything else that is not FA related is kept as a custom class.
+				if (strpos($token, 'fa') !== 0 && strpos($token, '-') === false) {
+					$token = 'fa-' . $token;
+				}
+
+				$token = sanitize_html_class($token);
+				if ($token === '') {
+					continue;
+				}
+
+				if (strpos($token, 'fa') === 0) {
+					$has_fa = true;
+				}
+				if (in_array($token, $bases, true)) {
+					$has_base = true;
+				}
+				if (!in_array($token, $classes, true)) {
+					$classes[] = $token;
+				}
+			}
+
+			if (empty($classes)) {
+				return '';
+			}
+
+			// FA 6 needs a style class to pick the font; default to solid.
+			if ($has_fa && !$has_base) {
+				array_unshift($classes, 'fa-solid');
+			}
+
+			return implode(' ', $classes);
 		}
 
 		/**
@@ -152,26 +217,32 @@
 		 */
 		public static function fallback($args) {
 			if (current_user_can('manage_options')) {
-				extract($args);
+				$args = (object) $args;
+				$container      = isset($args->container) ? $args->container : '';
+				$container_id   = isset($args->container_id) ? $args->container_id : '';
+				$container_class = isset($args->container_class) ? $args->container_class : '';
+				$menu_id        = isset($args->menu_id) ? $args->menu_id : '';
+				$menu_class     = isset($args->menu_class) ? $args->menu_class : '';
+
 				$fb_output = null;
 				if ($container) {
-					$fb_output = '<' . $container;
+					$fb_output = '<' . tag_escape($container);
 					if ($container_id)
-						$fb_output .= ' id="' . $container_id . '"';
+						$fb_output .= ' id="' . esc_attr($container_id) . '"';
 					if ($container_class)
-						$fb_output .= ' class="' . $container_class . '"';
+						$fb_output .= ' class="' . esc_attr($container_class) . '"';
 					$fb_output .= '>';
 				}
 				$fb_output .= '<ul';
 				if ($menu_id)
-					$fb_output .= ' id="' . $menu_id . '"';
+					$fb_output .= ' id="' . esc_attr($menu_id) . '"';
 				if ($menu_class)
-					$fb_output .= ' class="' . $menu_class . '"';
+					$fb_output .= ' class="' . esc_attr($menu_class) . '"';
 				$fb_output .= '>';
-				$fb_output .= '<li class="nav-item"><a class="nav-link" href="' . admin_url('nav-menus.php') . '">Add a menu</a></li>';
+				$fb_output .= '<li class="nav-item"><a class="nav-link" href="' . esc_url(admin_url('nav-menus.php')) . '">' . esc_html__('Add a menu', 'yonktheme') . '</a></li>';
 				$fb_output .= '</ul>';
 				if ($container)
-					$fb_output .= '</' . $container . '>';
+					$fb_output .= '</' . tag_escape($container) . '>';
 				echo $fb_output;
 			}
 		}

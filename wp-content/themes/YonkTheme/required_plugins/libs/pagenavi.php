@@ -19,6 +19,7 @@
         $max   = intval($wp_query->max_num_pages);
 
         /** Add current page to the array */
+        $links = array();
         if ($paged >= 1)
             $links[] = $paged;
 
@@ -43,7 +44,7 @@
         if (!in_array(1, $links )) {
             $class = 1 == $paged ? ' class="active"' : '';
 
-            printf('<li%s><a href="%s" aria-label="Previous"><span aria-hidden="true"%s</span></a></li>' . "\n", $class, esc_url(get_pagenum_link(1)), '1');
+            printf('<li%s><a href="%s" aria-label="%s"><span aria-hidden="true">%s</span></a></li>' . "\n", $class, esc_url(get_pagenum_link(1)), esc_attr(sprintf(__('Page %d', 'yonktheme'), 1)), '1');
 
             if (!in_array(2, $links))
                 echo '<li>…</li>';
@@ -62,7 +63,7 @@
                 echo '<li>…</li>' . "\n";
 
             $class = $paged == $max ? ' class="active"' : '';
-            printf('<li%s><a href="%s" aria-label="Next"><span aria-hidden="true">%s</span></a></li>' . "\n", $class, esc_url(get_pagenum_link($max)), $max);
+            printf('<li%s><a href="%s" aria-label="%s"><span aria-hidden="true">%s</span></a></li>' . "\n", $class, esc_url(get_pagenum_link($max)), esc_attr(sprintf(__('Page %d', 'yonktheme'), $max)), $max);
         }
 
         /** Next Post Link */

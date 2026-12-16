@@ -46,7 +46,7 @@
      * @return void
      */
     function my_acf_init() {
-        $key = ot_get_option('google_api_key', GOOGLE_MAPS_API_KEY);
+        $key = Yonk_get_theme_option('google_api_key', GOOGLE_MAPS_API_KEY);
 
         if (!empty($key)) {
             acf_update_setting('google_api_key', $key);

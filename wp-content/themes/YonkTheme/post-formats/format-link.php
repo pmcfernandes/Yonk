@@ -20,7 +20,7 @@
                         $linkurl = $linktoend;
                     endif;
             ?>
-            <a href="<?php echo $linkurl; ?>">
+            <a href="<?php echo esc_url($linkurl); ?>">
                 <?php the_content(); ?>
             </a>
             <?php endif; ?>

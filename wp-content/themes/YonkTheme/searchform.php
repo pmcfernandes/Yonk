@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
 ?>
 <form role="search" method="get" id="searchform" class="searchform" action="<?php echo esc_url(home_url('/')); ?>">
 	<div class="input-group mb-3">
-		<input type="text" class="form-control" value="<?php echo get_search_query(); ?>" name="s" id="s" placeholder="<?php _e('Search here', 'blank'); ?>" aria-label="<?php _e('Search here', 'blank'); ?>" aria-describedby="searchsubmit" />
-		<button type="submit" id="searchsubmit" class="btn btn-primary"><?php echo esc_attr_x('Search', 'submit button', 'blank'); ?></button>
+		<input type="text" class="form-control" value="<?php echo get_search_query(); ?>" name="s" id="s" placeholder="<?php _e('Search here', 'yonktheme'); ?>" aria-label="<?php _e('Search here', 'yonktheme'); ?>" aria-describedby="searchsubmit" />
+		<button type="submit" id="searchsubmit" class="btn btn-primary"><?php echo esc_attr_x('Search', 'submit button', 'yonktheme'); ?></button>
 	</div>
 </form>

@@ -3,7 +3,7 @@
  * @package ACF
  * @author  WP Engine
  *
- * © 2025 Advanced Custom Fields (ACF®). All rights reserved.
+ * © 2026 Advanced Custom Fields (ACF®). All rights reserved.
  * "ACF" is a trademark of WP Engine.
  * Licensed under the GNU General Public License v2 or later.
  * https://www.gnu.org/licenses/gpl-2.0.html
@@ -114,6 +114,10 @@ if ( ! class_exists( 'acf_field_link' ) ) :
 		<a class="link-node" href="<?php echo esc_url( $link['url'] ); ?>" target="<?php echo esc_attr( $link['target'] ); ?>"><?php echo esc_html( $link['title'] ); ?></a>
 			<?php foreach ( $link as $k => $v ) : ?>
 				<?php
+				if ( ! $this->is_safe_input_key( $k ) ) {
+					continue;
+				}
+
 				acf_hidden_input(
 					array(
 						'class' => "input-$k",
@@ -242,11 +246,32 @@ if ( ! class_exists( 'acf_field_link' ) ) :
 
 			// Check if value is an empty array and convert to empty string.
 			if ( empty( $value ) || empty( $value['url'] ) ) {
-				$value = '';
+				return '';
 			}
 
-			// return
-			return $value;
+			// Drop keys that render_field() won't output as input names.
+			return array_filter( $value, array( $this, 'is_safe_input_key' ), ARRAY_FILTER_USE_KEY );
+		}
+
+		/**
+		 * Checks whether a link value key can be used in an input name.
+		 *
+		 * render_field() outputs each key as `{$field['name']}[{$key}]`. Brackets in a key would add nesting when
+		 * PHP or acf.serialize() parse the name, and the JavaScript prototype keys could pollute Object.prototype.
+		 *
+		 * @since 6.8.13
+		 *
+		 * @param integer|string $key The link value key.
+		 * @return boolean
+		 */
+		private function is_safe_input_key( $key ): bool {
+			$key = (string) $key;
+
+			if ( strpbrk( $key, '[]' ) !== false ) {
+				return false;
+			}
+
+			return ! in_array( $key, array( '__proto__', 'constructor', 'prototype' ), true );
 		}
 
 		/**
@@ -273,6 +298,70 @@ if ( ! class_exists( 'acf_field_link' ) ) :
 					),
 				),
 			);
+		}
+
+		/**
+		 * Returns an array of JSON-LD Property output types that are supported by this field type.
+		 *
+		 * @since 6.8
+		 *
+		 * @return string[]
+		 */
+		public function get_jsonld_output_types(): array {
+			return array( 'URL', 'WebPage' );
+		}
+
+		/**
+		 * Formats the field value for JSON-LD output.
+		 *
+		 * @since 6.8.0
+		 *
+		 * @param mixed          $value   The value of the field.
+		 * @param integer|string $post_id The ID of the post.
+		 * @param array          $field   The field array.
+		 * @return mixed
+		 */
+		public function format_value_for_jsonld( $value, $post_id, $field ) {
+			if ( empty( $value ) ) {
+				return null;
+			}
+
+			// Get link data.
+			$link = $this->get_link( $value );
+
+			if ( empty( $link['url'] ) ) {
+				return null;
+			}
+
+			// Get output format with fallback.
+			$output_format = $field['schema_output_format'] ?? '';
+			if ( empty( $output_format ) ) {
+				$property      = $field['schema_property'] ?? '';
+				$output_format = \ACF\AI\GEO\Schema::get_default_output_format( $this->name, $property );
+			}
+
+			// Default to URL if no format determined.
+			if ( empty( $output_format ) ) {
+				$output_format = 'URL';
+			}
+
+			// URL format - just return the URL string.
+			if ( 'URL' === $output_format ) {
+				return $link['url'];
+			}
+
+			// WebPage format - return structured object.
+			$webpage = array(
+				'@type' => 'WebPage',
+				'url'   => $link['url'],
+			);
+
+			// Add title as name if available.
+			if ( ! empty( $link['title'] ) ) {
+				$webpage['name'] = $link['title'];
+			}
+
+			return $webpage;
 		}
 	}
 

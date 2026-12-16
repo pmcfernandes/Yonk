@@ -3,7 +3,7 @@
  * @package ACF
  * @author  WP Engine
  *
- * © 2025 Advanced Custom Fields (ACF®). All rights reserved.
+ * © 2026 Advanced Custom Fields (ACF®). All rights reserved.
  * "ACF" is a trademark of WP Engine.
  * Licensed under the GNU General Public License v2 or later.
  * https://www.gnu.org/licenses/gpl-2.0.html
@@ -294,7 +294,11 @@ function acf_export_enter_title_here( array $post_types ) {
 		$export .= "\tswitch ( \$post->post_type ) {\r\n";
 
 		foreach ( $to_export as $post_type => $enter_title_here ) {
-			$export .= "\t\tcase '$post_type':\r\n\t\t\treturn '$enter_title_here';\r\n";
+			// Use var_export() so both values become correctly escaped PHP string literals.
+			$post_type_literal        = var_export( (string) $post_type, true ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions -- Used for PHP export.
+			$enter_title_here_literal = var_export( (string) $enter_title_here, true ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions -- Used for PHP export.
+
+			$export .= "\t\tcase {$post_type_literal}:\r\n\t\t\treturn {$enter_title_here_literal};\r\n";
 		}
 
 		$export .= "\t}\r\n\r\n\treturn \$default;\r\n}, 10, 2 );\r\n\r\n";

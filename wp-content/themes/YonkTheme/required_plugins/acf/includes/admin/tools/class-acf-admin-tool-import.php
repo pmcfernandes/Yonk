@@ -3,7 +3,7 @@
  * @package ACF
  * @author  WP Engine
  *
- * © 2025 Advanced Custom Fields (ACF®). All rights reserved.
+ * © 2026 Advanced Custom Fields (ACF®). All rights reserved.
  * "ACF" is a trademark of WP Engine.
  * Licensed under the GNU General Public License v2 or later.
  * https://www.gnu.org/licenses/gpl-2.0.html
@@ -196,6 +196,9 @@ if ( ! class_exists( 'ACF_Admin_Tool_Import' ) ) :
 				// Search database for existing post.
 				$post_type = acf_determine_internal_post_type( $to_import['key'] );
 				$post      = acf_get_internal_post_type_post( $to_import['key'], $post_type );
+
+				// Never trust an ID from the imported JSON, it may point to an unrelated post.
+				unset( $to_import['ID'] );
 
 				if ( $post ) {
 					$to_import['ID'] = $post->ID;

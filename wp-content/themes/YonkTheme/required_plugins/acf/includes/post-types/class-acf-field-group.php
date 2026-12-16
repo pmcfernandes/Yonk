@@ -3,7 +3,7 @@
  * @package ACF
  * @author  WP Engine
  *
- * © 2025 Advanced Custom Fields (ACF®). All rights reserved.
+ * © 2026 Advanced Custom Fields (ACF®). All rights reserved.
  * "ACF" is a trademark of WP Engine.
  * Licensed under the GNU General Public License v2 or later.
  * https://www.gnu.org/licenses/gpl-2.0.html
@@ -103,6 +103,8 @@ if ( ! class_exists( 'ACF_Field_Group' ) ) {
 				'description'           => '',
 				'show_in_rest'          => false,
 				'display_title'         => '',
+				'enable_acf_abilities'  => true,
+				'ai_description'        => '',
 			);
 		}
 
@@ -148,6 +150,10 @@ if ( ! class_exists( 'ACF_Field_Group' ) ) {
 			 * @param array $post The post array.
 			 */
 			$post = apply_filters( "acf/load_{$this->hook_name}", $post );
+
+			if ( ! is_array( $post ) || ! isset( $post['key'], $post['ID'] ) ) {
+				return false;
+			}
 
 			// Store field group using aliasses to also find via key, ID and name.
 			$store->set( $post['key'], $post );
@@ -346,6 +352,11 @@ if ( ! class_exists( 'ACF_Field_Group' ) ) {
 			// Get fields before updating field group attributes.
 			$fields = acf_get_fields( $post['ID'] );
 
+			// Only duplicate into a field group, so the fields aren't copied under a missing or unrelated post.
+			if ( $new_post_id && get_post_type( (int) $new_post_id ) !== $this->post_type ) {
+				$new_post_id = 0;
+			}
+
 			// Update attributes.
 			$post['ID']  = $new_post_id;
 			$post['key'] = uniqid( 'group_' );
@@ -486,6 +497,11 @@ if ( ! class_exists( 'ACF_Field_Group' ) ) {
 			// Stores a map of field "key" => "ID".
 			$ids = array();
 
+			// Only reuse an ID that belongs to a field group, so fields of an unrelated post aren't deleted or reparented.
+			if ( $post['ID'] && get_post_type( $post['ID'] ) !== $this->post_type ) {
+				$post['ID'] = 0;
+			}
+
 			// If the field group has an ID, review and delete stale fields in the database.
 			if ( $post['ID'] ) {
 
@@ -525,9 +541,8 @@ if ( ! class_exists( 'ACF_Field_Group' ) ) {
 				foreach ( $fields as $field ) {
 
 					// Replace any "key" references with "ID".
-					if ( isset( $ids[ $field['key'] ] ) ) {
-						$field['ID'] = $ids[ $field['key'] ];
-					}
+					// The field ID only comes from this field group's existing fields, never from the imported data.
+					$field['ID'] = $ids[ $field['key'] ] ?? 0;
 					if ( isset( $ids[ $field['parent'] ] ) ) {
 						$field['parent'] = $ids[ $field['parent'] ];
 					}

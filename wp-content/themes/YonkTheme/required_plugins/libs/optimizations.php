@@ -18,7 +18,6 @@
         remove_action('wp_head', 'start_post_rel_link', 10, 0);
         remove_action('wp_head', 'adjacent_posts_rel_link_wp_head', 10, 0);
         remove_action('wp_head', 'wp_generator');
-        remove_action('wp_head', '_wp_render_title_tag', 1);
         remove_action('wp_head', 'feed_links_extra', 3);
         remove_action('wp_head', 'feed_links', 2);
 
@@ -28,19 +27,6 @@
     }
 
     add_action('init', 'Yonk_head_cleanup');
-
-    /**
-     * Customize the title for the home page, if one is not set.
-     *
-     * @param string $title The original title.
-     * @return string The title to use.
-     */
-    function Yonk_wp_title($title)
-    {
-        return $title . get_bloginfo('blog_title');
-    }
-
-    add_filter('wp_title', 'Yonk_wp_title', 10, 3);
 
     /**
      * Remove menu css class items because is not necessary if use Bootstrap
@@ -148,18 +134,33 @@
     add_filter('get_bloginfo_rss', 'Yonk_remove_default_bloginfo');
 
     /**
-     * Change language based on lang query string
-     * 
-     * @param string $local language
+     * Change language based on lang query string.
+     *
+     * Only locales with an available translation are accepted, to avoid
+     * loading arbitrary translation files or poisoning caches.
+     *
+     * @param string $locale Current locale.
      * @return string
      */
     function Yonk_theme_localized($locale)
     {
-        if (isset($_GET['lang'])) {
-            return sanitize_key($_GET['lang']);
+        if (!isset($_GET['lang'])) {
+            return $locale;
         }
 
-        return $locale;
+        $lang = sanitize_text_field(wp_unslash($_GET['lang']));
+
+        // Locale format: ll, ll_cc or ll_RRR (e.g. pt, pt_PT, pt_BR).
+        if (!preg_match('/^[a-z]{2,3}(_[A-Za-z]{2,4})?$/', $lang)) {
+            return $locale;
+        }
+
+        $available = array_unique(array_merge(
+            (array) get_available_languages(),
+            (array) get_available_languages(get_template_directory() . '/languages')
+        ));
+
+        return in_array($lang, $available, true) ? $lang : $locale;
     }
 
     add_filter('locale', 'Yonk_theme_localized');
@@ -201,7 +202,7 @@
         wp_die(
             sprintf(
                 // Translators: Placeholders for the homepage link.
-                esc_html__('No feed available, please visit our %1$shomepage%2$s!'),
+                esc_html__('No feed available, please visit our %1$shomepage%2$s!', 'yonktheme'),
                 ' <a href="' . esc_url(home_url('/')) . '">',
                 '</a>'
             )

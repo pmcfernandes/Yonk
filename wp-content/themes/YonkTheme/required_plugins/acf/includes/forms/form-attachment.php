@@ -3,7 +3,7 @@
  * @package ACF
  * @author  WP Engine
  *
- * © 2025 Advanced Custom Fields (ACF®). All rights reserved.
+ * © 2026 Advanced Custom Fields (ACF®). All rights reserved.
  * "ACF" is a trademark of WP Engine.
  * Licensed under the GNU General Public License v2 or later.
  * https://www.gnu.org/licenses/gpl-2.0.html
@@ -111,6 +111,12 @@ acf.unload.active = 0;
 		 */
 		function edit_attachment( $form_fields, $post ) {
 
+			// Only render fields for users who can edit the attachment, since core also adds these to the
+			// get-attachment and query-attachments responses for users who can only upload files.
+			if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+				return $form_fields;
+			}
+
 			// vars
 			$is_page = acf_is_screen( 'attachment' );
 			$post_id = $post->ID;
@@ -190,6 +196,9 @@ acf.unload.active = 0;
 			if ( ! acf_verify_nonce( 'attachment' ) ) {
 				return $post;
 			}
+
+			// Only accept fields rendered for this attachment, or from field groups located on it.
+			acf_restrict_save_input( _acf_get_attachment_save_args( $post['ID'] ) );
 
 			// bypass validation for ajax
 			if ( acf_is_ajax( 'save-attachment-compat' ) ) {

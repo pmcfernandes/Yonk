@@ -5,7 +5,8 @@
     }
 
     if (!defined('GOOGLE_MAPS_API_KEY')) {
-        define('GOOGLE_MAPS_API_KEY', '<YOUR_GOOGLE_MAPS_API_KEY>');
+        // Define GOOGLE_MAPS_API_KEY in wp-config.php; never commit real keys to the theme.
+        define('GOOGLE_MAPS_API_KEY', '');
     }
 
     require_once dirname(__FILE__) . '/required_plugins/index.php';
@@ -15,13 +16,24 @@
     require_once dirname(__FILE__) . '/inc/custom-types.php';
 
     /**
+     * Cache busting version for theme assets (filemtime based).
+     *
+     * @param string $relative_path Path relative to the theme root.
+     * @return string
+     */
+    function Yonk_asset_version($relative_path) {
+        $file = get_template_directory() . '/' . ltrim($relative_path, '/');
+        return file_exists($file) ? (string) filemtime($file) : '1.2.0';
+    }
+
+    /**
      * Register custom scripts in frontend
      * Hook into the 'wp_enqueue_scripts' action
      *
      * @return void
      */
     function Yonk_register_scripts() {
-        wp_register_script('bootstrap', get_template_directory_uri() . '/assets/js/all.min.js', array('jquery'), '5.3.3', true);
+        wp_register_script('bootstrap', get_template_directory_uri() . '/assets/js/all.min.js', array(), Yonk_asset_version('assets/js/all.min.js'), true);
         wp_enqueue_script('bootstrap');
 
         if (is_singular()) {
@@ -38,10 +50,10 @@
      * @return void
      */
     function Yonk_register_styles() {
-        wp_register_style('bootstrap', get_template_directory_uri() . '/assets/css/all.min.css', array(), '5.3.3');
-        wp_register_style('search_overlay', get_template_directory_uri() . '/assets/css/search-overlay.css', array('bootstrap'), '1.2.0');
-        wp_register_style('style', get_template_directory_uri() . '/style.css', array(), '1.2.0');
-        wp_register_style('style_Yonk', get_stylesheet_directory_uri() . '/assets/css/site.css', array(), '1.2.0');
+        wp_register_style('bootstrap', get_template_directory_uri() . '/assets/css/all.min.css', array(), Yonk_asset_version('assets/css/all.min.css'));
+        wp_register_style('search_overlay', get_template_directory_uri() . '/assets/css/search-overlay.css', array('bootstrap'), Yonk_asset_version('assets/css/search-overlay.css'));
+        wp_register_style('style', get_template_directory_uri() . '/style.css', array(), Yonk_asset_version('style.css'));
+        wp_register_style('style_Yonk', get_template_directory_uri() . '/assets/css/site.css', array(), Yonk_asset_version('assets/css/site.css'));
 
 
         wp_enqueue_style('bootstrap');
@@ -60,8 +72,8 @@
      */
     function Yonk_nav_menus() {
         register_nav_menus(array(
-            'primary' 	=> __('Navigation menu', 'blank'),
-            'secondary' => __('Footer menu', 'blank'),
+            'primary' 	=> __('Navigation menu', 'yonktheme'),
+            'secondary' => __('Footer menu', 'yonktheme'),
         ));
     }
 
@@ -75,7 +87,7 @@
      */
     function Yonk_register_siderbar() {
         register_sidebar(array(
-            'name' => __('Home Sidebar', 'blank'),
+            'name' => __('Home Sidebar', 'yonktheme'),
             'id' => 'home',
             'before_widget' => '<aside id="%1$s" class="panel widget %2$s">',
             'after_widget'  => '</aside>',
@@ -84,7 +96,7 @@
         ));
 
         register_sidebar(array(
-            'name' => __('Single Sidebar', 'blank'),
+            'name' => __('Single Sidebar', 'yonktheme'),
             'id' => 'single',
             'before_widget' => '<aside id="%1$s" class="panel widget %2$s">',
             'after_widget'  => '</aside>',
@@ -93,7 +105,7 @@
         ));
 
         register_sidebar(array(
-            'name' => __('Page Sidebar', 'blank'),
+            'name' => __('Page Sidebar', 'yonktheme'),
             'id' => 'page',
             'before_widget' => '<aside id="%1$s" class="panel widget %2$s">',
             'after_widget'  => '</aside>',
@@ -102,7 +114,7 @@
         ));
 
         register_sidebar(array(
-            'name' => __('Search Sidebar', 'blank'),
+            'name' => __('Search Sidebar', 'yonktheme'),
             'id' => 'search',
             'before_widget' => '<aside id="%1$s" class="panel widget %2$s">',
             'after_widget'  => '</aside>',
@@ -111,7 +123,7 @@
         ));
 
         register_sidebar(array(
-            'name' => __('Category Sidebar', 'blank'),
+            'name' => __('Category Sidebar', 'yonktheme'),
             'id' => 'category',
             'before_widget' => '<aside id="%1$s" class="panel widget %2$s">',
             'after_widget'  => '</aside>',
@@ -155,8 +167,8 @@
      */
     function Yonk_load_theme_textdomain() {
 
-        load_theme_textdomain('blank', get_template_directory() . '/languages');
-        load_child_theme_textdomain('YonkTheme', get_stylesheet_directory() . '/languages');
+        load_theme_textdomain('yonktheme', get_template_directory() . '/languages');
+        load_child_theme_textdomain('yonktheme', get_stylesheet_directory() . '/languages');
 
     }
 

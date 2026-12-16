@@ -15,7 +15,7 @@ get_header(); ?>
 <div class="row">
 	<div class="col-xs-12 col-sm-8 col-md-8 col-lg-9 content">
 		<header class="page-header">
-			<h1><?php echo search_results_heading(); ?></h1>
+			<h1><?php echo esc_html(search_results_heading()); ?></h1>
 		</header>
 		<div id="search-results">
 		<?php

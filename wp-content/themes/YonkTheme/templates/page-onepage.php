@@ -26,14 +26,14 @@
 				$title 	= $pageObj->post_title;		
 		?>
 		<?php do_action('Yonk_page_before', $slug); ?>
-			<section id="page-<?php echo $slug; ?>" <?php post_class(); ?> role="region" aria-labelledby="page-<?php echo $slug; ?>" aria-label="<?php echo $title; ?>"> 
+			<section id="page-<?php echo esc_attr($slug); ?>" <?php post_class(); ?> role="region" aria-labelledby="page-<?php echo esc_attr($slug); ?>" aria-label="<?php echo esc_attr($title); ?>"> 
 				<?php get_template_part('page', $slug); ?>
 			</section>
 		<?php do_action('Yonk_page_after', $slug); ?>
 		<?php
 			endwhile;
 		endif;
-		wp_reset_query();
+		wp_reset_postdata();
 	get_footer(); 
 
 ?>
